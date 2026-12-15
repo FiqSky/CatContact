@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CatContact (CekKontak) — Cek Identitas & Tag Nomor Telepon Instan</title>
+    <meta name="description" content="Aplikasi Android ringan berbasis Kotlin & Firebase untuk melacak identitas nomor tak dikenal dan melihat bagaimana orang lain menyimpan kontak Anda.">
+
+    <!-- Google Fonts: Space Grotesk & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- GSAP & ScrollTrigger -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['"Space Grotesk"', 'sans-serif'],
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: '#FAF7F0',
+                        ink: '#121316',
+                        amberCat: '#FFB800',
+                        coralCat: '#FF5E3A',
+                        violetCat: '#7C3AED',
+                        mintCat: '#10B981',
+                    },
+                    boxShadow: {
+                        'neo': '5px 5px 0px 0px #121316',
+                        'neo-sm': '3px 3px 0px 0px #121316',
+                        'neo-lg': '8px 8px 0px 0px #121316',
+                        'neo-hover': '2px 2px 0px 0px #121316',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #FAF7F0;
+            color: #121316;
+            background-image: radial-gradient(#121316 0.75px, transparent 0.75px);
+            background-size: 24px 24px;
+            overflow-x: hidden;
+        }
+
+        /* Neo-Brutalist Interactive Button & Card States */
+        .neo-btn {
+            border: 2.5px solid #121316;
+            box-shadow: 5px 5px 0px 0px #121316;
+            transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        .neo-btn:hover {
+            transform: translate(2px, 2px);
+            box-shadow: 3px 3px 0px 0px #121316;
+        }
+        .neo-btn:active {
+            transform: translate(5px, 5px);
+            box-shadow: 0px 0px 0px 0px #121316;
+        }
+
+        .neo-card {
+            border: 2.5px solid #121316;
+            box-shadow: 6px 6px 0px 0px #121316;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+        .neo-card:hover {
+            transform: translate(-2px, -2px);
+            box-shadow: 8px 8px 0px 0px #121316;
+        }
+
+        /* Glassmorphism accent inside Phone Screen */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.82);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FAF7F0;
+            border-left: 2px solid #121316;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #FFB800;
+            border: 2px solid #121316;
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-amberCat selection:text-ink">
+
+    <!-- ==================== NAVBAR ==================== -->
+    <header class="sticky top-0 z-50 px-4 py-3 md:px-8">
+        <nav class="max-w-6xl mx-auto bg-white/95 backdrop-blur-md border-2 border-ink rounded-2xl px-4 py-3 md:px-6 flex items-center justify-between shadow-neo-sm">
+            <!-- Brand Logo with Cat Ears SVG -->
+            <a href="#" class="flex items-center gap-2.5 group">
+                <div class="w-10 h-10 bg-amberCat border-2 border-ink rounded-xl flex items-center justify-center shadow-neo-sm group-hover:rotate-6 transition-transform">
+                    <!-- Custom Cat Phone Mascot Icon -->
+                    <svg class="w-6 h-6 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 9V4l4 3h8l4-3v5"/>
+                        <rect x="4" y="8" width="16" height="12" rx="4" fill="#FFF"/>
+                        <circle cx="9" cy="13" r="1" fill="currentColor"/>
+                        <circle cx="15" cy="13" r="1" fill="currentColor"/>
+                        <path d="M10.5 16c.8.8 2.2.8 3 0"/>
+                    </svg>
+                </div>
+                <div>
+                    <span class="font-display font-bold text-xl tracking-tight text-ink block leading-none">CatContact</span>
+                    <span class="text-[11px] font-semibold text-neutral-500 tracking-wider uppercase">CekKontak ID</span>
+                </div>
+            </a>
+
+            <!-- Navigation Links (Desktop) -->
+            <div class="hidden md:flex items-center gap-7 font-semibold text-sm">
+                <a href="#fitur" class="hover:text-violetCat transition-colors">Fitur Utama</a>
+                <a href="#cara-kerja" class="hover:text-violetCat transition-colors">Cara Kerja</a>
+                <a href="#tech-stack" class="hover:text-violetCat transition-colors">Open Source</a>
+            </div>
+
+            <!-- CTA GitHub -->
+            <div class="flex items-center gap-3">
+                <a href="https://github.com/FiqSky/CatContact" target="_blank" rel="noopener noreferrer"
+                   class="neo-btn bg-ink text-white hover:bg-violetCat px-4 py-2 rounded-xl font-display font-bold text-sm flex items-center gap-2">
+                    <i data-lucide="github" class="w-4 h-4"></i>
+                    <span>GitHub Repo</span>
+                </a>
+            </div>
+        </nav>
+    </header>
+
+    <!-- ==================== HERO SECTION ==================== -->
+    <main>
+        <section class="max-w-6xl mx-auto px-4 pt-8 pb-16 md:pt-14 md:pb-24 md:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+                
+                <!-- Left Column: Copywriting & CTAs -->
+                <div class="lg:col-span-7 space-y-6">
+                    <div class="hero-stagger inline-flex items-center gap-2 bg-amberCat/25 border-2 border-ink rounded-full px-4 py-1.5 text-xs md:text-sm font-bold">
+                        <span class="w-2.5 h-2.5 rounded-full bg-mintCat border border-ink animate-pulse"></span>
+                        <span>Aplikasi Android Ringan • Kotlin & Firebase</span>
+                    </div>
+
+                    <h1 class="hero-stagger font-display font-bold text-4xl sm:text-5xl md:text-6xl leading-[1.08] tracking-tight text-ink">
+                        Nomor Asing Menelepon? <br class="hidden sm:block" />
+                        <span class="relative inline-block mt-1">
+                            <span class="relative z-10 px-2">Intip Identitasnya</span>
+                            <span class="absolute inset-0 bg-amberCat border-2 border-ink rounded-xl -rotate-1 z-0 shadow-neo-sm"></span>
+                        </span>
+                        Dalam Sekejap!
+                    </h1>
+
+                    <p class="hero-stagger text-base md:text-lg text-neutral-700 max-w-xl leading-relaxed font-medium">
+                        <strong>CatContact (CekKontak)</strong> membantu kamu melacak nama panggilan, tag crowdsourced, dan identitas nomor tak dikenal di Indonesia—tanpa iklan berat dan hemat kuota.
+                    </p>
+
+                    <!-- Action Buttons -->
+                    <div class="hero-stagger flex flex-wrap items-center gap-4 pt-2">
+                        <a href="https://github.com/FiqSky/CatContact/releases" target="_blank" rel="noopener noreferrer"
+                           class="neo-btn bg-amberCat text-ink px-6 py-3.5 rounded-2xl font-display font-bold text-base flex items-center gap-2.5">
+                            <i data-lucide="download" class="w-5 h-5"></i>
+                            <span>Unduh APK Terbaru</span>
+                        </a>
+                        <a href="https://github.com/FiqSky/CatContact" target="_blank" rel="noopener noreferrer"
+                           class="neo-btn bg-white text-ink px-6 py-3.5 rounded-2xl font-display font-bold text-base flex items-center gap-2.5">
+                            <i data-lucide="code-2" class="w-5 h-5 text-violetCat"></i>
+                            <span>Lihat Source Code</span>
+                        </a>
+                    </div>
+
+                    <!-- Mini Trust Metrics -->
+                    <div class="hero-stagger grid grid-cols-3 gap-3 sm:gap-4 pt-4 max-w-lg">
+                        <div class="bg-white border-2 border-ink rounded-2xl p-3 shadow-neo-sm">
+                            <div class="font-display font-bold text-xl md:text-2xl text-violetCat">&lt; 8 MB</div>
+                            <div class="text-xs font-semibold text-neutral-600">Ukuran Super Ringan</div>
+                        </div>
+                        <div class="bg-white border-2 border-ink rounded-2xl p-3 shadow-neo-sm">
+                            <div class="font-display font-bold text-xl md:text-2xl text-coralCat">Realtime</div>
+                            <div class="text-xs font-semibold text-neutral-600">Sync Firebase DB</div>
+                        </div>
+                        <div class="bg-white border-2 border-ink rounded-2xl p-3 shadow-neo-sm">
+                            <div class="font-display font-bold text-xl md:text-2xl text-mintCat">100%</div>
+                            <div class="text-xs font-semibold text-neutral-600">Gratis & Open Source</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Interactive Android Smartphone Mockup -->
+                <div class="lg:col-span-5 flex justify-center relative">
+                    <!-- Floating Decorative Badges -->
+                    <div class="float-badge hidden sm:flex items-center gap-2 bg-mintCat text-white border-2 border-ink rounded-2xl px-3.5 py-2 shadow-neo-sm absolute -left-4 top-12 z-20 -rotate-6 font-bold text-xs">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                        <span>Terdeteksi: Kurir Paket</span>
+                    </div>
+
+                    <div class="float-badge hidden sm:flex items-center gap-2 bg-coralCat text-white border-2 border-ink rounded-2xl px-3.5 py-2 shadow-neo-sm absolute -right-2 bottom-20 z-20 rotate-6 font-bold text-xs">
+                        <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                        <span>Waspada Spam Telemarketing!</span>
+                    </div>
+
+                    <!-- Smartphone Chassis -->
+                    <div class="hero-phone w-full max-w-[340px] bg-ink rounded-[2.6rem] p-3 border-[3px] border-ink shadow-neo-lg relative z-10">
+                        <!-- Speaker Notch -->
+                        <div class="w-24 h-5 bg-ink rounded-b-2xl mx-auto mb-1 flex items-center justify-center gap-2">
+                            <span class="w-8 h-1 bg-neutral-700 rounded-full"></span>
+                            <span class="w-2 h-2 bg-neutral-700 rounded-full"></span>
+                        </div>
+
+                        <!-- Screen Content -->
+                        <div class="bg-cream rounded-[2rem] overflow-hidden border-2 border-neutral-800 flex flex-col min-h-[520px]">
+                            <!-- App Top Header -->
+                            <div class="bg-amberCat border-b-2 border-ink px-4 py-3.5 flex items-center justify-between">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-lg">🐱</span>
+                                    <span class="font-display font-bold text-ink text-base">CatContact</span>
+                                </div>
+                                <span class="text-[11px] font-bold bg-white border border-ink px-2 py-0.5 rounded-full">LIVE DEMO</span>
+                            </div>
+
+                            <!-- Interactive Search Box -->
+                            <div class="p-4 space-y-3 flex-1 flex flex-col">
+                                <div class="text-xs font-bold text-neutral-600">Coba ketik atau pilih contoh nomor:</div>
+                                
+                                <div class="relative flex items-center">
+                                    <input id="sim-phone-input" type="tel" value="0812-3456-7890" placeholder="Masukkan nomor HP..."
+                                           class="w-full bg-white border-2 border-ink rounded-xl pl-3.5 pr-11 py-2.5 font-display font-bold text-sm focus:outline-none focus:ring-2 focus:ring-violetCat shadow-neo-sm" />
+                                    <button id="sim-search-btn" aria-label="Cari Nomor"
+                                            class="absolute right-1.5 bg-violetCat text-white p-1.5 rounded-lg border border-ink hover:bg-ink transition-colors">
+                                        <i data-lucide="search" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+
+                                <!-- Quick Preset Chips -->
+                                <div class="flex flex-wrap gap-1.5">
+                                    <button type="button" data-preset="0812-3456-7890"
+                                            class="preset-chip text-[11px] font-bold bg-white hover:bg-amberCat/40 border border-ink rounded-lg px-2 py-1 transition-colors">
+                                        📦 Kurir Ekspres
+                                    </button>
+                                    <button type="button" data-preset="021-5099-8811"
+                                            class="preset-chip text-[11px] font-bold bg-white hover:bg-coralCat/30 border border-ink rounded-lg px-2 py-1 transition-colors">
+                                        🚫 Spam KTA
+                                    </button>
+                                    <button type="button" data-preset="0857-9910-2244"
+                                            class="preset-chip text-[11px] font-bold bg-white hover:bg-mintCat/30 border border-ink rounded-lg px-2 py-1 transition-colors">
+                                        ☕ Kopi Langganan
+                                    </button>
+                                </div>
+
+                                <!-- Dynamic Result Card -->
+                                <div id="sim-result-container" class="mt-2 flex-1 flex flex-col justify-between bg-white border-2 border-ink rounded-2xl p-3.5 shadow-neo-sm">
+                                    <div>
+                                        <div class="flex items-start justify-between gap-2">
+                                            <div>
+                                                <span id="sim-badge" class="inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded-md border border-ink bg-mintCat/20 text-ink mb-1">
+                                                    Terverifikasi Komunitas
+                                                </span>
+                                                <h3 id="sim-main-name" class="font-display font-bold text-base text-ink leading-tight">
+                                                    Mas Budi Kurir J&T Express
+                                                </h3>
+                                                <p id="sim-number-label" class="text-xs font-semibold text-neutral-500 mt-0.5">
+                                                    +62 812-3456-7890 • Telkomsel
+                                                </p>
+                                            </div>
+                                            <div id="sim-avatar" class="w-10 h-10 rounded-xl bg-amberCat border-2 border-ink flex items-center justify-center font-bold text-lg shrink-0">
+                                                📦
+                                            </div>
+                                        </div>
+
+                                        <!-- Crowdsourced Tags List -->
+                                        <div class="mt-3 pt-2.5 border-t border-dashed border-neutral-300">
+                                            <div class="text-[11px] font-bold text-neutral-500 mb-1.5 flex items-center justify-between">
+                                                <span>TAG TERSIMPAN ORANG LAIN:</span>
+                                                <span id="sim-tag-count" class="text-violetCat">14 Tag</span>
+                                            </div>
+                                            <div id="sim-tags-list" class="flex flex-wrap gap-1.5">
+                                                <span class="text-[11px] font-semibold bg-cream border border-ink px-2 py-0.5 rounded-md">Kurir Paket JNT</span>
+                                                <span class="text-[11px] font-semibold bg-cream border border-ink px-2 py-0.5 rounded-md">Mas Budi Paket</span>
+                                                <span class="text-[11px] font-semibold bg-cream border border-ink px-2 py-0.5 rounded-md">Antar Barang COD</span>
+                                                <span class="text-[11px] font-semibold bg-cream border border-ink px-2 py-0.5 rounded-md">Kurir Ramah</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Add Tag Simulation Input -->
+                                    <form id="sim-add-tag-form" class="mt-3 pt-2 border-t border-neutral-200 flex gap-1.5">
+                                        <input id="sim-new-tag" type="text" placeholder="+ Tambah tag baru..." maxlength="24"
+                                               class="flex-1 text-xs bg-cream border border-ink rounded-lg px-2.5 py-1.5 font-medium focus:outline-none focus:bg-white" />
+                                        <button type="submit" class="bg-ink text-white text-xs font-bold px-2.5 py-1.5 rounded-lg hover:bg-violetCat transition-colors">
+                                            Simpan
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ==================== FITUR UNGGULAN (BENTO GRID) ==================== -->
+        <section id="fitur" class="max-w-6xl mx-auto px-4 py-16 md:px-8">
+            <div class="text-center max-w-2xl mx-auto mb-12 reveal-header">
+                <span class="inline-block bg-violetCat text-white border-2 border-ink rounded-full px-4 py-1 text-xs font-bold uppercase tracking-wider shadow-neo-sm mb-3">
+                    Kenapa CatContact?
+                </span>
+                <h2 class="font-display font-bold text-3xl md:text-4xl text-ink">
+                    Fitur Cerdas untuk Kenali Setiap Panggilan Masuk
+                </h2>
+                <p class="text-neutral-600 mt-3 font-medium">
+                    Dirancang khusus agar tetap gesit di berbagai perangkat Android tanpa menguras baterai maupun memori.
+                </p>
+            </div>
+
+            <!-- Bento Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+                <!-- Card 1: Pencarian Instan (Span 7) -->
+                <div class="bento-card md:col-span-7 neo-card bg-white rounded-3xl p-6 md:p-8 flex flex-col justify-between">
+                    <div>
+                        <div class="w-12 h-12 bg-amberCat border-2 border-ink rounded-2xl flex items-center justify-center shadow-neo-sm mb-5">
+                            <i data-lucide="zap" class="w-6 h-6 text-ink"></i>
+                        </div>
+                        <h3 class="font-display font-bold text-2xl text-ink mb-2">Pencarian Nomor Instan & Real-Time</h3>
+                        <p class="text-neutral-600 leading-relaxed font-medium">
+                            Cukup salin atau ketik nomor telepon mencurigakan. CatContact langsung menarik data dari <strong>Firebase Realtime Database</strong> dalam hitungan milidetik untuk menampilkan identitas pemilik nomor.
+                        </p>
+                    </div>
+                    <div class="mt-6 pt-4 border-t-2 border-dashed border-neutral-200 flex items-center gap-3 text-xs font-bold text-neutral-700">
+                        <span class="bg-cream border border-ink px-3 py-1 rounded-full">⚡ Respon &lt; 200ms</span>
+                        <span class="bg-cream border border-ink px-3 py-1 rounded-full">🇮🇩 Format Nomor Lokal (+62 / 08)</span>
+                    </div>
+                </div>
+
+                <!-- Card 2: Crowdsourced Tagging (Span 5) -->
+                <div class="bento-card md:col-span-5 neo-card bg-amberCat rounded-3xl p-6 md:p-8 flex flex-col justify-between">
+                    <div>
+                        <div class="w-12 h-12 bg-white border-2 border-ink rounded-2xl flex items-center justify-center shadow-neo-sm mb-5">
+                            <i data-lucide="tags" class="w-6 h-6 text-ink"></i>
+                        </div>
+                        <h3 class="font-display font-bold text-2xl text-ink mb-2">Crowdsourced Tagging</h3>
+                        <p class="text-ink/85 leading-relaxed font-medium">
+                            Lihat bagaimana pengguna lain menamai sebuah nomor. Bantu komunitas tetap aman dengan menambahkan label seperti <em>"Kurir Paket"</em>, <em>"Penipu Undian"</em>, atau <em>"Telemarketing"</em>.
+                        </p>
+                    </div>
+                    <div class="mt-6 flex flex-wrap gap-2">
+                        <span class="bg-white border-2 border-ink px-3 py-1 rounded-xl text-xs font-bold shadow-neo-sm">#PenipuCS</span>
+                        <span class="bg-white border-2 border-ink px-3 py-1 rounded-xl text-xs font-bold shadow-neo-sm">#KurirAmanah</span>
+                        <span class="bg-white border-2 border-ink px-3 py-1 rounded-xl text-xs font-bold shadow-neo-sm">#DriverOjol</span>
+                    </div>
+                </div>
+
+                <!-- Card 3: Ringan & Native Kotlin (Span 5) -->
+                <div class="bento-card md:col-span-5 neo-card bg-violetCat text-white rounded-3xl p-6 md:p-8 flex flex-col justify-between">
+                    <div>
+                        <div class="w-12 h-12 bg-white border-2 border-ink rounded-2xl flex items-center justify-center shadow-neo-sm mb-5">
+                            <i data-lucide="smartphone" class="w-6 h-6 text-ink"></i>
+                        </div>
+                        <h3 class="font-display font-bold text-2xl mb-2">Native Android Kotlin & XML</h3>
+                        <p class="text-white/90 leading-relaxed font-medium">
+                            Dibangun secara native menggunakan Kotlin dan XML yang teroptimasi. Tidak ada bloatware, tidak ada animasi berat yang membuat HP kentang terasa lag.
+                        </p>
+                    </div>
+                    <div class="mt-6 bg-ink/30 border border-white/30 rounded-2xl p-3 text-xs font-semibold flex items-center justify-between">
+                        <span>Kompatibilitas Android</span>
+                        <span class="bg-mintCat text-ink font-bold px-2.5 py-0.5 rounded-lg border border-ink">Android 7.0+</span>
+                    </div>
+                </div>
+
+                <!-- Card 4: Privasi & Transparansi (Span 7) -->
+                <div class="bento-card md:col-span-7 neo-card bg-white rounded-3xl p-6 md:p-8 flex flex-col justify-between">
+                    <div>
+                        <div class="w-12 h-12 bg-mintCat border-2 border-ink rounded-2xl flex items-center justify-center shadow-neo-sm mb-5">
+                            <i data-lucide="lock" class="w-6 h-6 text-white"></i>
+                        </div>
+                        <h3 class="font-display font-bold text-2xl text-ink mb-2">Privasi Terjaga & Kode Terbuka</h3>
+                        <p class="text-neutral-600 leading-relaxed font-medium">
+                            Khawatir soal keamanan data? Seluruh kode sumber <strong>CatContact</strong> tersedia secara terbuka di GitHub. Kamu bisa mengaudit langsung bagaimana data kontak diproses dan disinkronkan secara aman.
+                        </p>
+                    </div>
+                    <div class="mt-6 pt-4 border-t-2 border-dashed border-neutral-200 flex flex-wrap items-center justify-between gap-3">
+                        <span class="text-xs font-bold text-neutral-600">Transparansi penuh tanpa pelacak iklan tersembunyi.</span>
+                        <a href="https://github.com/FiqSky/CatContact" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-violetCat underline underline-offset-4 hover:text-ink">
+                            Audit di GitHub →
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== CARA KERJA (3 LANGKAH) ==================== -->
+        <section id="cara-kerja" class="max-w-6xl mx-auto px-4 py-16 md:px-8">
+            <div class="bg-ink text-cream border-[3px] border-ink rounded-[2.5rem] p-8 md:p-12 shadow-neo-lg">
+                <div class="max-w-xl mb-10">
+                    <span class="inline-block bg-coralCat text-white border-2 border-cream rounded-full px-3.5 py-1 text-xs font-bold uppercase tracking-wider mb-3">
+                        Praktis & Cepat
+                    </span>
+                    <h2 class="font-display font-bold text-3xl md:text-4xl text-white">
+                        3 Langkah Mudah Pakai CatContact
+                    </h2>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Step 1 -->
+                    <div class="step-card bg-neutral-900 border-2 border-neutral-700 rounded-3xl p-6 relative">
+                        <div class="w-10 h-10 rounded-xl bg-amberCat text-ink font-display font-bold text-lg flex items-center justify-center border-2 border-cream mb-4">
+                            1
+                        </div>
+                        <h3 class="font-display font-bold text-xl text-white mb-2">Pasang & Masuk</h3>
+                        <p class="text-neutral-300 text-sm leading-relaxed">
+                            Unduh APK dari repositori GitHub resmi FiqSky, instal di perangkat Android kamu, dan masuk dengan akun yang aman.
+                        </p>
+                    </div>
+
+                    <!-- Step 2 -->
+                    <div class="step-card bg-neutral-900 border-2 border-neutral-700 rounded-3xl p-6 relative">
+                        <div class="w-10 h-10 rounded-xl bg-mintCat text-ink font-display font-bold text-lg flex items-center justify-center border-2 border-cream mb-4">
+                            2
+                        </div>
+                        <h3 class="font-display font-bold text-xl text-white mb-2">Cari Nomor Telepon</h3>
+                        <p class="text-neutral-300 text-sm leading-relaxed">
+                            Tempelkan nomor tak dikenal yang baru saja menelepon atau mengirim pesan WhatsApp ke kolom pencarian CatContact.
+                        </p>
+                    </div>
+
+                    <!-- Step 3 -->
+                    <div class="step-card bg-neutral-900 border-2 border-neutral-700 rounded-3xl p-6 relative">
+                        <div class="w-10 h-10 rounded-xl bg-violetCat text-white font-display font-bold text-lg flex items-center justify-center border-2 border-cream mb-4">
+                            3
+                        </div>
+                        <h3 class="font-display font-bold text-xl text-white mb-2">Lihat & Beri Tag</h3>
+                        <p class="text-neutral-300 text-sm leading-relaxed">
+                            Cek daftar nama tersimpan dari pengguna lain dan bantu tambahkan tag baru agar pengguna berikutnya lebih waspada.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TECH STACK & OPEN SOURCE ==================== -->
+        <section id="tech-stack" class="max-w-6xl mx-auto px-4 py-16 md:px-8">
+            <div class="neo-card bg-white rounded-[2.5rem] p-8 md:p-12 flex flex-col lg:flex-row items-center justify-between gap-10">
+                <div class="space-y-4 max-w-xl">
+                    <div class="inline-flex items-center gap-2 bg-cream border-2 border-ink rounded-full px-3.5 py-1 text-xs font-bold">
+                        <i data-lucide="git-branch" class="w-4 h-4 text-violetCat"></i>
+                        <span>Open Source Project • FiqSky/CatContact</span>
+                    </div>
+                    <h2 class="font-display font-bold text-3xl md:text-4xl text-ink">
+                        Dibangun dengan Teknologi Android Modern
+                    </h2>
+                    <p class="text-neutral-600 font-medium leading-relaxed">
+                        Tertarik mempelajari cara kerja aplikasi crowdsourced caller-ID atau ingin ikut berkontribusi mengembangkan fitur baru? Fork repositori kami di GitHub!
+                    </p>
+
+                    <!-- Tech Pills -->
+                    <div class="flex flex-wrap gap-2.5 pt-2">
+                        <span class="bg-cream border-2 border-ink rounded-xl px-3.5 py-1.5 font-display font-bold text-sm flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-violetCat"></span> Kotlin
+                        </span>
+                        <span class="bg-cream border-2 border-ink rounded-xl px-3.5 py-1.5 font-display font-bold text-sm flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-coralCat"></span> Android XML UI
+                        </span>
+                        <span class="bg-cream border-2 border-ink rounded-xl px-3.5 py-1.5 font-display font-bold text-sm flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amberCat"></span> Firebase Realtime DB
+                        </span>
+                        <span class="bg-cream border-2 border-ink rounded-xl px-3.5 py-1.5 font-display font-bold text-sm flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-mintCat"></span> Material Design
+                        </span>
+                    </div>
+                </div>
+
+                <!-- GitHub Repo Card -->
+                <div class="w-full lg:w-auto shrink-0">
+                    <div class="bg-cream border-2 border-ink rounded-3xl p-6 shadow-neo max-w-sm mx-auto">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-10 h-10 bg-ink text-white rounded-xl flex items-center justify-center">
+                                    <i data-lucide="github" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <div class="font-display font-bold text-base">FiqSky / CatContact</div>
+                                    <div class="text-xs text-neutral-500 font-semibold">Public Repository</div>
+                                </div>
+                            </div>
+                            <span class="text-xl">🐱</span>
+                        </div>
+                        <p class="text-xs text-neutral-600 font-medium mb-5 leading-relaxed">
+                            Aplikasi Android untuk mengecek tag dan identitas kontak nomor telepon secara crowdsourced menggunakan Firebase.
+                        </p>
+                        <div class="flex flex-col sm:flex-row gap-2.5">
+                            <a href="https://github.com/FiqSky/CatContact" target="_blank" rel="noopener noreferrer"
+                               class="neo-btn bg-amberCat text-ink text-center px-4 py-2.5 rounded-xl font-display font-bold text-sm flex-1 flex items-center justify-center gap-2">
+                                <i data-lucide="star" class="w-4 h-4"></i>
+                                <span>Beri Star</span>
+                            </a>
+                            <a href="https://github.com/FiqSky/CatContact/issues" target="_blank" rel="noopener noreferrer"
+                               class="neo-btn bg-white text-ink text-center px-4 py-2.5 rounded-xl font-display font-bold text-sm flex-1 flex items-center justify-center gap-2">
+                                <i data-lucide="bug" class="w-4 h-4"></i>
+                                <span>Lapor Bug</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="border-t-2 border-ink bg-white mt-8">
+        <div class="max-w-6xl mx-auto px-4 py-8 md:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-2.5">
+                <span class="text-xl">🐱</span>
+                <span class="font-display font-bold text-lg text-ink">CatContact</span>
+                <span class="text-neutral-400">•</span>
+                <span class="text-sm text-neutral-600 font-medium">Dikembangkan oleh <a href="https://github.com/FiqSky" target="_blank" rel="noopener noreferrer" class="font-bold text-ink underline hover:text-violetCat">FiqSky</a></span>
+            </div>
+
+            <div class="flex items-center gap-5 text-sm font-semibold text-neutral-600">
+                <a href="https://github.com/FiqSky/CatContact" target="_blank" rel="noopener noreferrer" class="hover:text-ink transition-colors">GitHub</a>
+                <a href="https://github.com/FiqSky/CatContact/blob/main/README.md" target="_blank" rel="noopener noreferrer" class="hover:text-ink transition-colors">Dokumentasi</a>
+                <a href="https://github.com/FiqSky/CatContact/releases" target="_blank" rel="noopener noreferrer" class="hover:text-ink transition-colors">Rilis APK</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ==================== INTERACTIVE LOGIC & GSAP ANIMATIONS ==================== -->
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // Mock Database for Interactive Smartphone Simulator
+        const mockContactsDB = {
+            "081234567890": {
+                badge: "Terverifikasi Komunitas",
+                badgeBg: "bg-mintCat/25",
+                name: "Mas Budi Kurir J&T Express",
+                formatted: "+62 812-3456-7890 • Telkomsel",
+                avatar: "📦",
+                avatarBg: "bg-amberCat",
+                tags: ["Kurir Paket JNT", "Mas Budi Paket", "Antar Barang COD", "Kurir Ramah"]
+            },
+            "02150998811": {
+                badge: "⚠️ Terindikasi Spam / Telemarketing",
+                badgeBg: "bg-coralCat/25",
+                name: "Penawaran KTA & Asuransi",
+                formatted: "+62 21-5099-8811 • Jakarta",
+                avatar: "🚫",
+                avatarBg: "bg-coralCat",
+                tags: ["Jangan Diangkat", "Spam Pinjaman", "Telemarketing Bank", "Tawaran Kartu Kredit"]
+            },
+            "085799102244": {
+                badge: "Kontak Bisnis Lokal",
+                badgeBg: "bg-violetCat/20",
+                name: "Kopi Kenangan Mantan Cab. Pusat",
+                formatted: "+62 857-9910-2244 • Indosat",
+                avatar: "☕",
+                avatarBg: "bg-mintCat",
+                tags: ["Admin Kopi", "Order Delivery", "Kopi Susu Gula Aren"]
+            }
+        };
+
+        // DOM Elements for Phone Simulator
+        const phoneInput = document.getElementById('sim-phone-input');
+        const searchBtn = document.getElementById('sim-search-btn');
+        const presetChips = document.querySelectorAll('.preset-chip');
+        const badgeEl = document.getElementById('sim-badge');
+        const nameEl = document.getElementById('sim-main-name');
+        const numberLabelEl = document.getElementById('sim-number-label');
+        const avatarEl = document.getElementById('sim-avatar');
+        const tagCountEl = document.getElementById('sim-tag-count');
+        const tagsListEl = document.getElementById('sim-tags-list');
+        const resultContainer = document.getElementById('sim-result-container');
+        const addTagForm = document.getElementById('sim-add-tag-form');
+        const newTagInput = document.getElementById('sim-new-tag');
+
+        let currentCleanNumber = "081234567890";
+
+        // Normalize phone number input (strip spaces, dashes, +62 -> 0)
+        function normalizeNumber(raw) {
+            let digits = raw.replace(/\D/g, '');
+            if (digits.startsWith('62')) {
+                digits = '0' + digits.slice(2);
+            }
+            return digits;
+        }
+
+        // Render Contact Card inside Phone Mockup
+        function renderPhoneResult(rawNumber) {
+            const cleanNum = normalizeNumber(rawNumber);
+            currentCleanNumber = cleanNum || "081234567890";
+
+            let record = mockContactsDB[currentCleanNumber];
+
+            if (!record) {
+                // Generate realistic fallback entry for any custom number typed by user
+                const displayFmt = rawNumber.trim() || "08xx-xxxx-xxxx";
+                record = {
+                    badge: "Hasil Pencarian Baru",
+                    badgeBg: "bg-amberCat/30",
+                    name: "Pengguna Nomor " + displayFmt.slice(-4),
+                    formatted: displayFmt + " • Operator Indonesia",
+                    avatar: "🐱",
+                    avatarBg: "bg-violetCat",
+                    tags: ["Nomor Baru", "Belum Banyak Tag"]
+                };
+                mockContactsDB[currentCleanNumber] = record;
+            }
+
+            // Animate card refresh using GSAP
+            gsap.fromTo(resultContainer,
+                { scale: 0.96, opacity: 0.6 },
+                { scale: 1, opacity: 1, duration: 0.28, ease: "back.out(1.7)" }
+            );
+
+            badgeEl.textContent = record.badge;
+            badgeEl.className = `inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded-md border border-ink mb-1 ${record.badgeBg} text-ink`;
+            nameEl.textContent = record.name;
+            numberLabelEl.textContent = record.formatted;
+            avatarEl.textContent = record.avatar;
+            avatarEl.className = `w-10 h-10 rounded-xl border-2 border-ink flex items-center justify-center font-bold text-lg shrink-0 ${record.avatarBg}`;
+
+            renderTags(record.tags);
+        }
+
+        function renderTags(tags) {
+            tagCountEl.textContent = `${tags.length} Tag`;
+            tagsListEl.innerHTML = '';
+            tags.forEach(tag => {
+                const span = document.createElement('span');
+                span.className = 'text-[11px] font-semibold bg-cream border border-ink px-2 py-0.5 rounded-md';
+                span.textContent = tag;
+                tagsListEl.appendChild(span);
+            });
+        }
+
+        // Event Listeners for Simulator
+        searchBtn.addEventListener('click', () => renderPhoneResult(phoneInput.value));
+        phoneInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                renderPhoneResult(phoneInput.value);
+            }
+        });
+
+        presetChips.forEach(chip => {
+            chip.addEventListener('click', () => {
+                const num = chip.getAttribute('data-preset');
+                phoneInput.value = num;
+                renderPhoneResult(num);
+            });
+        });
+
+        addTagForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const val = newTagInput.value.trim();
+            if (!val) return;
+
+            if (mockContactsDB[currentCleanNumber]) {
+                mockContactsDB[currentCleanNumber].tags.unshift(val);
+                // Update main name to the latest crowdsourced tag for interactive delight
+                mockContactsDB[currentCleanNumber].name = val;
+                renderPhoneResult(phoneInput.value);
+                newTagInput.value = '';
+            }
+        });
+
+        // ==================== GSAP ANIMATIONS ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            gsap.registerPlugin(ScrollTrigger);
+
+            // 1. Hero Entrance Stagger
+            gsap.from(".hero-stagger", {
+                y: 28,
+                opacity: 0,
+                duration: 0.75,
+                stagger: 0.12,
+                ease: "power3.out",
+                clearProps: "transform"
+            });
+
+            // 2. Hero Phone Mockup Entrance
+            gsap.from(".hero-phone", {
+                y: 40,
+                rotation: 3,
+                opacity: 0,
+                duration: 0.9,
+                delay: 0.25,
+                ease: "back.out(1.4)",
+                clearProps: "transform"
+            });
+
+            // 3. Continuous Subtle Floating on Hero Badges
+            gsap.to(".float-badge", {
+                y: -8,
+                duration: 2.2,
+                repeat: -1,
+                yoyo: true,
+                ease: "sine.inOut",
+                stagger: 0.4
+            });
+
+            // 4. Bento Cards ScrollTrigger Reveal
+            gsap.from(".bento-card", {
+                scrollTrigger: {
+                    trigger: "#fitur",
+                    start: "top 80%",
+                    once: true
+                },
+                y: 35,
+                opacity: 0,
+                duration: 0.65,
+                stagger: 0.12,
+                ease: "power2.out",
+                clearProps: "transform"
+            });
+
+            // 5. Step Cards ScrollTrigger Reveal
+            gsap.from(".step-card", {
+                scrollTrigger: {
+                    trigger: "#cara-kerja",
+                    start: "top 80%",
+                    once: true
+                },
+                y: 30,
+                opacity: 0,
+                duration: 0.6,
+                stagger: 0.15,
+                ease: "power2.out",
+                clearProps: "transform"
+            });
+        });
+    </script>
+</body>
+</html>
