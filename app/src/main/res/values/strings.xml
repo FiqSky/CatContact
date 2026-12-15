@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cat Contact</string>
+    <string name="app_tagline">Identifikasi nomor tak dikenal dan lindungi diri dari spam</string>
+
+    <string-array name="splash_greetings">
+        <item>Hi..</item>
+        <item>Sudah Siap..</item>
+        <item>Let\'s Go..</item>
+        <item>Cat Contact..</item>
+        <item>Welcome..</item>
+    </string-array>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_search">Cari</string>
+    <string name="nav_contacts">Kontak</string>
+    <string name="nav_sync">Info</string>
+
+    <!-- Onboarding & Greetings -->
+    <string name="onboarding_slide1_title">Selamat Datang di Cat Contact</string>
+    <string name="onboarding_slide1_desc">Kenali identitas penelepon asing secara instan dari direktori nomor berbasis komunitas sebelum Anda mengangkat atau membalas pesan.</string>
+    <string name="onboarding_slide2_title">Deteksi Spam &amp; Catatan Komunitas</string>
+    <string name="onboarding_slide2_desc">Lihat status keamanan nomor, kategori laporan terbanyak (Penipuan, Spam, Tidak Dikenal, Telemarketer), serta komentar dari sesama pengguna.</string>
+    <string name="onboarding_slide3_title">Izin Kontak &amp; Privasi Anda</string>
+    <string name="onboarding_slide3_desc">Dengan mengizinkan akses kontak, Cat Contact menyinkronkan nama tampilan dan nomor ternormalisasi untuk membantu komunitas serta membuka fitur komentar terverifikasi.\n\nAnda tetap dapat mencari nomor secara manual meski menolak izin kontak.</string>
+    <string name="onboarding_skip">Lewati</string>
+    <string name="onboarding_done">Mulai</string>
+
+    <!-- Search Screen -->
+    <string name="search_title">Cek Nomor Telepon</string>
+    <string name="search_subtitle">Masukkan nomor asing untuk melihat identitas dan status keamanannya.</string>
+    <string name="search_hint">Contoh: 081234567890</string>
+    <string name="search_helper_normalized">Format pencarian: %1$s</string>
+    <string name="search_helper_min_digits">Minimal 8 digit angka</string>
+    <string name="action_search">Cari Sekarang</string>
+    <string name="action_paste">Clipboard</string>
+    <string name="action_pick_contact">Pilih Kontak</string>
+    <string name="banner_sync_title">Akses Kontak Nonaktif</string>
+    <string name="banner_sync_desc">Aktifkan akses kontak untuk membuka fitur komentar dan mendapatkan lencana kontributor terverifikasi.</string>
+    <string name="banner_sync_enable">Aktifkan</string>
+
+    <!-- Search Result Screen -->
+    <string name="result_detail_title">Detail Nomor</string>
+    <string name="result_loading_text">Memeriksa identitas nomor di direktori komunitas…</string>
+    <string name="result_top_tag_label">Nama Paling Populer</string>
+    <string name="result_unknown_tag">Belum Ada Tag Nama</string>
+    <string name="result_tags_header">Semua Tag dari Komunitas</string>
+    <string name="result_no_tags_desc">Belum ada pengguna yang menyimpan nomor ini dengan nama tertentu.</string>
+    <string name="action_report_spam">Laporkan</string>
+    <string name="action_already_reported">Dilaporkan</string>
+    <string name="action_call">Telepon</string>
+    <string name="action_whatsapp">WhatsApp</string>
+    <string name="phone_copied_to_clipboard">Nomor %1$s disalin ke clipboard</string>
+    <string name="phone_copy_hint">Tahan nomor untuk menyalin</string>
+
+    <string name="status_safe">Aman</string>
+    <string name="status_warning">Waspada (%1$d laporan)</string>
+    <string name="status_spam">Terindikasi Spam (%1$d laporan)</string>
+    <string name="top_spam_category_format">Kategori terbanyak: %1$s (%2$d dari %3$d laporan)</string>
+
+    <string name="empty_search_title">Belum Ada Tag</string>
+    <string-array name="empty_search_titles">
+        <item>Belum Ada Tag</item>
+        <item>Ups, Nomor Belum Update</item>
+        <item>Nomor Kurang Famous Nih</item>
+        <item>Masih Misterius</item>
+        <item>Waduh, Belum Ada Catatan</item>
+        <item>Belum Terdeteksi di Komunitas</item>
+    </string-array>
+    <string name="empty_search_desc">Nomor %1$s belum memiliki catatan tag atau laporan spam dari komunitas saat ini.</string>
+    <string name="error_retry">Coba Lagi</string>
+
+    <!-- Comments -->
+    <string name="comments_header">Komentar Komunitas</string>
+    <string name="comments_hint">Tulis catatan atau pengalaman tentang nomor ini…</string>
+    <string name="comments_send">Kirim</string>
+    <string name="comments_sending">Mengirim…</string>
+    <string name="comments_empty">Belum ada komentar untuk nomor ini.</string>
+    <string name="comments_locked_notice">Fitur komentar hanya terbuka untuk pengguna yang telah mengaktifkan sinkronisasi kontak.</string>
+    <string name="comments_already_commented">Anda sudah memberikan komentar untuk nomor ini (maksimal 1 komentar per kontributor).</string>
+    <string name="verified_contributor_desc">Kontributor Terverifikasi</string>
+
+    <string name="history_header">Riwayat Pencarian Terakhir</string>
+    <string name="history_clear">Hapus</string>
+    <string name="history_empty">Belum ada riwayat pencarian. Mulai cari nomor telepon di atas.</string>
+
+    <!-- Report Spam Dialog -->
+    <string name="report_dialog_title_phone">Laporkan %1$s</string>
+    <string name="report_submit">Kirim Laporan</string>
+    <string name="report_cancel">Batal</string>
+
+    <!-- Contacts Screen -->
+    <string name="contacts_title">Kontak</string>
+    <string name="contacts_subtitle">Ketuk kontak untuk mengecek tag komunitasnya secara instan.</string>
+    <string name="contacts_search_hint">Cari nama atau nomor kontak…</string>
+    <string name="contacts_permission_title">Akses Kontak Diperlukan</string>
+    <string name="contacts_permission_desc">Izinkan akses kontak untuk menampilkan daftar kontak HP Anda dan mengecek tag komunitasnya secara instan.</string>
+    <string name="contacts_permission_button">Izinkan Akses Kontak</string>
+    <string name="contacts_empty">Tidak ada kontak yang sesuai dengan pencarian Anda.</string>
+
+    <!-- Info / Account Screen -->
+    <string name="sync_title">Info &amp; Akun</string>
+    <string name="hero_default_alias">Kontributor</string>
+    <string name="hero_greeting_format">Halo, %1$s! Terima kasih telah ikut menjaga komunitas tetap aman dari spam.</string>
+    <string name="hero_appreciation">Peran aktif Anda dalam melaporkan nomor mencurigakan dan memberikan catatan komunitas membantu pengguna lain terhindar dari penipuan.</string>
+
+    <string name="sync_account_title">Identitas Kontributor</string>
+    <string name="sync_alias_label">Alias: %1$s</string>
+    <string name="action_edit_alias">Ubah Alias</string>
+    <string name="edit_alias_dialog_title">Ubah Nama / Alias Kontributor</string>
+    <string name="edit_alias_hint">Masukkan nama atau alias (maks. 60 karakter)</string>
+    <string name="action_save">Simpan</string>
+
+    <string name="sync_uid_label">ID Kontributor: %1$s</string>
+    <string name="sync_uid_not_ready">Belum terhubung ke Firebase</string>
+    <string name="sync_info_title">Tentang</string>
+    <string name="sync_info_desc">Cat Contact tumbuh bersama penggunanya. Setiap laporan spam dan komentar Anda membantu menjaga komunikasi kita tetap aman dan tepercaya.</string>
+    <string name="enable_contacts_access">Aktifkan Akses Kontak</string>
+    <string name="open_app_settings">Buka Pengaturan Izin</string>
+</resources>

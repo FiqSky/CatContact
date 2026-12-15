@@ -1,0 +1,8 @@
+# R8 Keep Rules untuk Cat Contact (Gson & Firebase RTDB Models)
+-keepattributes Signature
+-keepattributes *Annotation*
+
+-keep class com.fiqsky.catcontact.data.model.** { *; }
+-keepclassmembers class com.fiqsky.catcontact.data.model.** { *; }
+
+-dontwarn org.joda.time.**

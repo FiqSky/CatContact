@@ -1,0 +1,130 @@
+{
+  "rules": {
+    "phone_directory": {
+      ".read": false,
+      ".write": false,
+      "$normalized_phone": {
+        ".read": "auth != null",
+        "tags": {
+          "$contributor_uid": {
+            ".write": "auth != null && auth.uid === $contributor_uid",
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+          }
+        },
+        "spam_reports": {
+          "$contributor_uid": {
+            ".write": "auth != null && auth.uid === $contributor_uid",
+            ".validate": "newData.hasChildren(['category', 'timestamp']) && newData.child('category').isString() && newData.child('category').val().length > 0 && newData.child('category').val().length <= 60 && newData.child('timestamp').isNumber()"
+          }
+        },
+        "comments": {
+          ".indexOn": ["timestamp"],
+          "$contributor_uid": {
+            ".write": "auth != null && auth.uid === $contributor_uid && !data.exists() && newData.child('sender_uid').val() === auth.uid && root.child('users').child(auth.uid).child('contact_synced').val() === true",
+            ".validate": "newData.hasChildren(['sender_uid', 'sender_alias', 'is_verified', 'text', 'timestamp']) && newData.child('sender_uid').isString() && newData.child('sender_alias').isString() && newData.child('sender_alias').val().length > 0 && newData.child('sender_alias').val().length <= 60 && newData.child('is_verified').isBoolean() && newData.child('is_verified').val() === true && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 250 && newData.child('timestamp').isNumber()"
+          }
+        },
+        "last_updated": {
+          ".write": "auth != null",
+          ".validate": "newData.isNumber()"
+        }
+      }
+    },
+    "phone_analytics": {
+      ".read": false,
+      ".write": false,
+      "$normalized_phone": {
+        ".read": "auth != null",
+        "search_count": {
+          ".write": "auth != null",
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.exists() && data.isNumber() && newData.val() === data.val() + 1))"
+        },
+        "action_call_count": {
+          ".write": "auth != null",
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.exists() && data.isNumber() && newData.val() === data.val() + 1))"
+        },
+        "action_whatsapp_count": {
+          ".write": "auth != null",
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.exists() && data.isNumber() && newData.val() === data.val() + 1))"
+        },
+        "spam_report_count": {
+          ".write": "auth != null",
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.exists() && data.isNumber() && newData.val() === data.val() + 1))"
+        },
+        "comment_count": {
+          ".write": "auth != null",
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.exists() && data.isNumber() && newData.val() === data.val() + 1))"
+        },
+        "last_searched_at": {
+          ".write": "auth != null",
+          ".validate": "newData.isNumber()"
+        },
+        "last_updated_at": {
+          ".write": "auth != null",
+          ".validate": "newData.isNumber()"
+        },
+        "daily_searches": {
+          "$date_key": {
+            ".write": "auth != null",
+            ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.exists() && data.isNumber() && newData.val() === data.val() + 1))"
+          }
+        }
+      }
+    },
+    "analytics_events": {
+      ".read": false,
+      ".write": false,
+      "daily": {
+        "$date_key": {
+          "total_searches": {
+            ".write": "auth != null",
+            ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.exists() && data.isNumber() && newData.val() === data.val() + 1))"
+          },
+          "total_spam_reports": {
+            ".write": "auth != null",
+            ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.exists() && data.isNumber() && newData.val() === data.val() + 1))"
+          },
+          "total_comments": {
+            ".write": "auth != null",
+            ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.exists() && data.isNumber() && newData.val() === data.val() + 1))"
+          },
+          "total_actions": {
+            ".write": "auth != null",
+            ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.exists() && data.isNumber() && newData.val() === data.val() + 1))"
+          }
+        }
+      }
+    },
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "alias": {
+          ".read": "auth != null",
+          ".validate": "newData.isString() && newData.val().length <= 60"
+        },
+        "contact_synced": {
+          ".validate": "newData.isBoolean()"
+        },
+        "last_sync": {
+          ".validate": "newData.isNumber()"
+        },
+        "total_synced": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "total_searches": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "total_comments": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "total_spam_reports": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "last_active_at": {
+          ".validate": "newData.isNumber()"
+        }
+      }
+    }
+  }
+}

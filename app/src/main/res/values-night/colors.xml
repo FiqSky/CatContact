@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand & Material 3 Palette (Dark) -->
+    <color name="md_theme_primary">#90CAF9</color>
+    <color name="md_theme_onPrimary">#003062</color>
+    <color name="md_theme_primaryContainer">#123A73</color>
+    <color name="md_theme_onPrimaryContainer">#DCE7FF</color>
+
+    <color name="md_theme_secondary">#80CBC4</color>
+    <color name="md_theme_onSecondary">#003737</color>
+    <color name="md_theme_secondaryContainer">#004B4B</color>
+    <color name="md_theme_onSecondaryContainer">#D0ECEB</color>
+
+    <color name="md_theme_background">#101319</color>
+    <color name="md_theme_onBackground">#E5E8F0</color>
+    <color name="md_theme_surface">#181C24</color>
+    <color name="md_theme_onSurface">#E5E8F0</color>
+    <color name="md_theme_surfaceVariant">#232834</color>
+    <color name="md_theme_onSurfaceVariant">#AEB5C4</color>
+    <color name="md_theme_outline">#2E3545</color>
+
+    <!-- Status Badges (Dark) -->
+    <color name="status_safe_bg">#123821</color>
+    <color name="status_safe_fg">#81C995</color>
+    <color name="status_warning_bg">#3E2A06</color>
+    <color name="status_warning_fg">#FBBF24</color>
+    <color name="status_spam_bg">#421414</color>
+    <color name="status_spam_fg">#FCA5A5</color>
+
+    <!-- Skeleton & Accent -->
+    <color name="skeleton_placeholder">#252A36</color>
+    <color name="whatsapp_green">#25D366</color>
+
+    <!-- AppIntro Greetings Slides (Dark) -->
+    <color name="intro_slide_1_bg">#0D3B75</color>
+    <color name="intro_slide_2_bg">#004242</color>
+    <color name="intro_slide_3_bg">#142559</color>
+    <color name="intro_description_color">#DCE7FF</color>
+    <color name="intro_indicator_unselected">#66FFFFFF</color>
+
+    <!-- Native Circular Color Splash (Dark) -->
+    <color name="splash_start_bg">#0D3B75</color>
+</resources>
