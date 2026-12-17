@@ -14,6 +14,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.fiqsky.catcontact.CatContactApp
 import com.fiqsky.catcontact.ads.AdPlaceholderManager
 import com.fiqsky.catcontact.databinding.FragmentContactsBinding
@@ -57,6 +58,13 @@ class ContactsFragment : Fragment() {
         binding.rvLocalContacts.apply {
             layoutManager = LinearLayoutManager(requireContext())
             adapter = contactAdapter
+            addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                    if (newState == RecyclerView.SCROLL_STATE_IDLE) {
+                        prefetchVisibleRange()
+                    }
+                }
+            })
         }
 
         binding.etContactSearch.doAfterTextChanged { editable ->
@@ -82,6 +90,7 @@ class ContactsFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        viewModel.refreshContactPreviewsFromCache()
         viewModel.refreshLocalContacts()
         if (pendingFocusSearch && !isHidden) {
             applyFocusToSearchInput()
@@ -108,6 +117,7 @@ class ContactsFragment : Fragment() {
         val currentBinding = _binding ?: return
         if (!currentBinding.tilContactSearch.isVisible) return
 
+        currentBinding.appBarContacts.setExpanded(true, false)
         currentBinding.etContactSearch.post {
             val editText = _binding?.etContactSearch ?: return@post
             editText.requestFocus()
@@ -115,6 +125,21 @@ class ContactsFragment : Fragment() {
                 requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
             imm?.showSoftInput(editText, 0)
         }
+    }
+
+    private fun prefetchVisibleRange() {
+        val currentBinding = _binding ?: return
+        val lm = currentBinding.rvLocalContacts.layoutManager as? LinearLayoutManager ?: return
+        val itemCount = contactAdapter.itemCount
+        if (itemCount == 0) return
+
+        val first = lm.findFirstVisibleItemPosition().coerceAtLeast(0)
+        val last = lm.findLastVisibleItemPosition().coerceAtLeast(first)
+        val endLookahead = (last + 6).coerceAtMost(itemCount - 1)
+        val visibleNumbers = (first..endLookahead).map { index ->
+            contactAdapter.currentList[index].contact.normalizedNumber
+        }
+        viewModel.prefetchContactPreviews(visibleNumbers)
     }
 
     private fun observeState() {
@@ -138,7 +163,9 @@ class ContactsFragment : Fragment() {
                         }
 
                         is ContactsUiState.Loaded -> {
-                            contactAdapter.submitList(state.contacts)
+                            contactAdapter.submitList(state.contacts) {
+                                prefetchVisibleRange()
+                            }
                             binding.rvLocalContacts.isVisible = state.contacts.isNotEmpty()
                             binding.tvContactsEmpty.isVisible = state.contacts.isEmpty()
                             if (pendingFocusSearch && !isHidden) {

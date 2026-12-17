@@ -121,4 +121,29 @@ class PhoneDirectoryAggregationTest {
             PhoneCommentAdapter.formatContributorDisplay("Budi", "xYz12AbCdEf")
         )
     }
+
+    @Test
+    fun `excludes current user own tag from community tag preview counts`() {
+        val onlyOwnTag = PhoneDirectoryRepository.aggregateLookupResult(
+            normalizedPhone = "62811223344",
+            rawTags = mapOf("me" to "Budi"),
+            rawReports = emptyMap(),
+            lastUpdated = 100L,
+            currentUid = "me"
+        )
+        assertEquals(0, onlyOwnTag.communityTagCount)
+        assertEquals(null, onlyOwnTag.communityTopTag)
+        assertFalse(onlyOwnTag.toPreviewSummary().hasCommunityTag)
+
+        val withCommunityTag = PhoneDirectoryRepository.aggregateLookupResult(
+            normalizedPhone = "62811223344",
+            rawTags = mapOf("me" to "Budi", "other1" to "Budi Teknisi AC", "other2" to "Budi Teknisi AC"),
+            rawReports = emptyMap(),
+            lastUpdated = 200L,
+            currentUid = "me"
+        )
+        assertEquals(2, withCommunityTag.communityTagCount)
+        assertEquals("Budi Teknisi AC", withCommunityTag.communityTopTag)
+        assertTrue(withCommunityTag.toPreviewSummary().hasCommunityTag)
+    }
 }

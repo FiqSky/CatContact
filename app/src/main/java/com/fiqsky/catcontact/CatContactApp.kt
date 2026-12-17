@@ -3,11 +3,13 @@ package com.fiqsky.catcontact
 import android.app.Application
 import com.fiqsky.catcontact.data.local.AppPreferences
 import com.fiqsky.catcontact.data.local.ContactSyncCache
+import com.fiqsky.catcontact.data.local.PhonePreviewCache
 import com.fiqsky.catcontact.data.local.SearchHistoryManager
 import com.fiqsky.catcontact.data.remote.FirebaseService
 import com.fiqsky.catcontact.data.repository.AuthRepository
 import com.fiqsky.catcontact.data.repository.PhoneDirectoryRepository
 import com.fiqsky.catcontact.sync.ContactSyncManager
+import com.fiqsky.catcontact.update.AppUpdateManager
 import com.fiqsky.catcontact.util.NetworkUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +30,9 @@ class CatContactApp : Application() {
         if (container.contactSyncManager.hasReadContactsPermission()) {
             container.contactSyncManager.launchBackgroundSync(ignoreCooldown = false)
         }
+
+        // Bersihkan cache installer APK dari versi lama jika sudah terpasang
+        container.appUpdateManager.cleanupObsoleteApks()
     }
 }
 
@@ -37,6 +42,7 @@ class AppContainer(
 ) {
     val appPreferences = AppPreferences(application)
     val contactSyncCache = ContactSyncCache(application)
+    val phonePreviewCache = PhonePreviewCache(application)
     val searchHistoryManager = SearchHistoryManager(application)
     val networkUtils = NetworkUtils(application)
     val firebaseService = FirebaseService(application)
@@ -48,6 +54,12 @@ class AppContainer(
         repository = phoneDirectoryRepository,
         appPreferences = appPreferences,
         syncCache = contactSyncCache,
+        networkUtils = networkUtils,
+        externalScope = appScope
+    )
+    val appUpdateManager = AppUpdateManager(
+        context = application,
+        appPreferences = appPreferences,
         networkUtils = networkUtils,
         externalScope = appScope
     )

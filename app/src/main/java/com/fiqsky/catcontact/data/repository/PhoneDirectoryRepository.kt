@@ -3,14 +3,18 @@ package com.fiqsky.catcontact.data.repository
 import com.fiqsky.catcontact.data.model.AnalyticsAction
 import com.fiqsky.catcontact.data.model.PhoneComment
 import com.fiqsky.catcontact.data.model.PhoneLookupResult
+import com.fiqsky.catcontact.data.model.PhonePreviewSummary
 import com.fiqsky.catcontact.data.model.SpamCategory
 import com.fiqsky.catcontact.data.model.SpamReport
 import com.fiqsky.catcontact.data.model.SpamStatus
 import com.fiqsky.catcontact.data.model.TagSummary
 import com.fiqsky.catcontact.data.model.UserSyncInfo
 import com.fiqsky.catcontact.data.remote.FirebaseService
+import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.ServerValue
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
@@ -50,24 +54,8 @@ class PhoneDirectoryRepository(private val firebaseService: FirebaseService) {
                 )
             }
 
-            val rawTags = mutableMapOf<String, String>()
-            snapshot.child(NODE_TAGS).children.forEach { child ->
-                val contributorUid = child.key ?: return@forEach
-                val tagName = child.getValue(String::class.java)?.trim()
-                if (!tagName.isNullOrBlank()) {
-                    rawTags[contributorUid] = tagName
-                }
-            }
-
-            val rawReports = mutableMapOf<String, SpamReport>()
-            snapshot.child(NODE_SPAM_REPORTS).children.forEach { child ->
-                val contributorUid = child.key ?: return@forEach
-                val category = child.child(FIELD_CATEGORY).getValue(String::class.java) ?: ""
-                val timestamp = child.child(FIELD_TIMESTAMP).getValue(Long::class.java) ?: 0L
-                if (category.isNotBlank()) {
-                    rawReports[contributorUid] = SpamReport(category = category, timestamp = timestamp)
-                }
-            }
+            val rawTags = parseRawTags(snapshot.child(NODE_TAGS))
+            val rawReports = parseRawReports(snapshot.child(NODE_SPAM_REPORTS))
 
             val comments = mutableListOf<PhoneComment>()
             snapshot.child(NODE_COMMENTS).children.forEach { child ->
@@ -105,6 +93,65 @@ class PhoneDirectoryRepository(private val firebaseService: FirebaseService) {
                 currentUid = currentUid
             )
         }
+    }
+
+    /**
+     * Pengambilan ringkas O(1) khusus untuk tab Kontak:
+     * hanya membaca tags & spam_reports tanpa mengunduh daftar komentar agar hemat kuota.
+     */
+    suspend fun lookupPhonePreview(
+        normalizedPhone: String,
+        currentUid: String?
+    ): Result<PhonePreviewSummary> = withContext(Dispatchers.IO) {
+        runCatching {
+            coroutineScope {
+                val phoneRef = firebaseService.getRootReference()
+                    .child(NODE_PHONE_DIRECTORY)
+                    .child(normalizedPhone)
+
+                val tagsDeferred = async { phoneRef.child(NODE_TAGS).get().await() }
+                val reportsDeferred = async { phoneRef.child(NODE_SPAM_REPORTS).get().await() }
+
+                val rawTags = parseRawTags(tagsDeferred.await())
+                val rawReports = parseRawReports(reportsDeferred.await())
+
+                aggregateLookupResult(
+                    normalizedPhone = normalizedPhone,
+                    rawTags = rawTags,
+                    rawReports = rawReports,
+                    rawComments = emptyList(),
+                    lastUpdated = null,
+                    currentUid = currentUid
+                ).toPreviewSummary()
+            }
+        }
+    }
+
+    private fun parseRawTags(tagsSnapshot: DataSnapshot): Map<String, String> {
+        if (!tagsSnapshot.exists()) return emptyMap()
+        val rawTags = mutableMapOf<String, String>()
+        tagsSnapshot.children.forEach { child ->
+            val contributorUid = child.key ?: return@forEach
+            val tagName = child.getValue(String::class.java)?.trim()
+            if (!tagName.isNullOrBlank()) {
+                rawTags[contributorUid] = tagName
+            }
+        }
+        return rawTags
+    }
+
+    private fun parseRawReports(reportsSnapshot: DataSnapshot): Map<String, SpamReport> {
+        if (!reportsSnapshot.exists()) return emptyMap()
+        val rawReports = mutableMapOf<String, SpamReport>()
+        reportsSnapshot.children.forEach { child ->
+            val contributorUid = child.key ?: return@forEach
+            val category = child.child(FIELD_CATEGORY).getValue(String::class.java) ?: ""
+            val timestamp = child.child(FIELD_TIMESTAMP).getValue(Long::class.java) ?: 0L
+            if (category.isNotBlank()) {
+                rawReports[contributorUid] = SpamReport(category = category, timestamp = timestamp)
+            }
+        }
+        return rawReports
     }
 
     suspend fun recordPhoneSearchAnalytics(
@@ -347,26 +394,14 @@ class PhoneDirectoryRepository(private val firebaseService: FirebaseService) {
             lastUpdated: Long?,
             currentUid: String?
         ): PhoneLookupResult {
-            val groupedByNormalizedName = rawTags.values
-                .map { it.trim() }
-                .filter { it.isNotEmpty() }
-                .groupBy { it.lowercase() }
+            val aggregatedTags = aggregateTagSummaries(rawTags.values)
 
-            val aggregatedTags = groupedByNormalizedName.values.map { variants ->
-                val preferredDisplayName = variants
-                    .groupingBy { it }
-                    .eachCount()
-                    .maxWithOrNull(compareBy<Map.Entry<String, Int>> { it.value }.thenByDescending { it.key })
-                    ?.key ?: variants.first()
-
-                TagSummary(
-                    tagName = preferredDisplayName,
-                    count = variants.size
-                )
-            }.sortedWith(
-                compareByDescending<TagSummary> { it.count }
-                    .thenBy { it.tagName.lowercase() }
-            )
+            val communityRawTags = if (currentUid != null) {
+                rawTags.filterKeys { it != currentUid }
+            } else {
+                rawTags
+            }
+            val communityAggregatedTags = aggregateTagSummaries(communityRawTags.values)
 
             val spamCount = rawReports.size
             val spamStatus = when {
@@ -398,7 +433,32 @@ class PhoneDirectoryRepository(private val firebaseService: FirebaseService) {
                 comments = sortedComments,
                 lastUpdated = lastUpdated,
                 hasReportedByCurrentUser = currentUid != null && rawReports.containsKey(currentUid),
-                hasCommentedByCurrentUser = hasCommented
+                hasCommentedByCurrentUser = hasCommented,
+                communityTagCount = communityRawTags.size,
+                communityTopTag = communityAggregatedTags.firstOrNull()?.tagName
+            )
+        }
+
+        private fun aggregateTagSummaries(tagValues: Collection<String>): List<TagSummary> {
+            val groupedByNormalizedName = tagValues
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .groupBy { it.lowercase() }
+
+            return groupedByNormalizedName.values.map { variants ->
+                val preferredDisplayName = variants
+                    .groupingBy { it }
+                    .eachCount()
+                    .maxWithOrNull(compareBy<Map.Entry<String, Int>> { it.value }.thenByDescending { it.key })
+                    ?.key ?: variants.first()
+
+                TagSummary(
+                    tagName = preferredDisplayName,
+                    count = variants.size
+                )
+            }.sortedWith(
+                compareByDescending<TagSummary> { it.count }
+                    .thenBy { it.tagName.lowercase() }
             )
         }
     }

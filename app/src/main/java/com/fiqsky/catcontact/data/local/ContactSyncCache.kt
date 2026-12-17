@@ -9,7 +9,7 @@ import com.google.gson.reflect.TypeToken
 
 /**
  * Menyimpan cache lokal pasangan normalized_phone -> contact_name yang sudah berhasil diunggah
- * agar sinkronisasi berikutnya hanya mengirim delta (kontak baru atau berubah nama).
+ * untuk UID tertentu agar sinkronisasi berikutnya hanya mengirim delta (kontak baru atau berubah nama).
  */
 class ContactSyncCache(context: Context) {
 
@@ -17,6 +17,10 @@ class ContactSyncCache(context: Context) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val gson = Gson()
     private val mapType = object : TypeToken<Map<String, String>>() {}.type
+
+    fun getCachedUid(): String? {
+        return prefs.getString(KEY_SYNCED_UID, null)?.takeIf { it.isNotBlank() }
+    }
 
     fun getSyncedMap(): Map<String, String> {
         val rawJson = prefs.getString(KEY_SYNCED_CONTACTS_JSON, null) ?: return emptyMap()
@@ -27,20 +31,41 @@ class ContactSyncCache(context: Context) {
         }
     }
 
-    fun mergeSyncedEntries(entries: Map<String, String>) {
+    fun getSyncedMapForUid(uid: String): Map<String, String> {
+        val cachedUid = getCachedUid()
+        if (cachedUid != uid) {
+            return emptyMap()
+        }
+        return getSyncedMap()
+    }
+
+    fun mergeSyncedEntries(entries: Map<String, String>, uid: String? = null) {
         if (entries.isEmpty()) return
-        val updated = getSyncedMap().toMutableMap()
+        val updated = if (uid != null && getCachedUid() != uid) {
+            mutableMapOf()
+        } else {
+            getSyncedMap().toMutableMap()
+        }
         updated.putAll(entries)
-        prefs.edit { putString(KEY_SYNCED_CONTACTS_JSON, gson.toJson(updated)) }
+        prefs.edit {
+            putString(KEY_SYNCED_CONTACTS_JSON, gson.toJson(updated))
+            if (!uid.isNullOrBlank()) {
+                putString(KEY_SYNCED_UID, uid)
+            }
+        }
     }
 
     fun clear() {
-        prefs.edit { remove(KEY_SYNCED_CONTACTS_JSON) }
+        prefs.edit {
+            remove(KEY_SYNCED_CONTACTS_JSON)
+            remove(KEY_SYNCED_UID)
+        }
     }
 
     companion object {
         private const val PREFS_NAME = "cekkontak_sync_cache"
         private const val KEY_SYNCED_CONTACTS_JSON = "synced_contacts_map"
+        private const val KEY_SYNCED_UID = "synced_uid"
 
         fun computeDelta(
             currentContacts: List<LocalContact>,

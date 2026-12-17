@@ -45,6 +45,14 @@ class AppPreferences(context: Context) {
         get() = prefs.getInt(KEY_LAST_SPLASH_GREETING_INDEX, -1)
         set(value) = prefs.edit { putInt(KEY_LAST_SPLASH_GREETING_INDEX, value) }
 
+    var lastUpdateCheckTimestamp: Long
+        get() = prefs.getLong(KEY_LAST_UPDATE_CHECK_TIMESTAMP, 0L)
+        set(value) = prefs.edit { putLong(KEY_LAST_UPDATE_CHECK_TIMESTAMP, value) }
+
+    var skippedUpdateTag: String
+        get() = prefs.getString(KEY_SKIPPED_UPDATE_TAG, "") ?: ""
+        set(value) = prefs.edit { putString(KEY_SKIPPED_UPDATE_TAG, value.trim()) }
+
     private companion object {
         const val PREFS_NAME = "cekkontak_prefs"
         const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
@@ -56,5 +64,7 @@ class AppPreferences(context: Context) {
         const val KEY_CONTRIBUTOR_ALIAS = "contributor_alias"
         const val KEY_LAST_SPLASH_ORIGIN_INDEX = "last_splash_origin_index"
         const val KEY_LAST_SPLASH_GREETING_INDEX = "last_splash_greeting_index"
+        const val KEY_LAST_UPDATE_CHECK_TIMESTAMP = "last_update_check_timestamp"
+        const val KEY_SKIPPED_UPDATE_TAG = "skipped_update_tag"
     }
 }

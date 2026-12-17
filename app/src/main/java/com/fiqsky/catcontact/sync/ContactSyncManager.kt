@@ -141,7 +141,12 @@ class ContactSyncManager(
         }
         if (!authRepository.isFirebaseReady()) return@withContext null
         if (!networkUtils.isNetworkAvailable()) return@withContext null
-        if (appPreferences.isContactSynced && !isCooldownElapsed()) return@withContext null
+
+        val currentUid = authRepository.getCurrentUid()
+        val cacheMatchesUid = currentUid != null && syncCache.getCachedUid() == currentUid
+        if (appPreferences.isContactSynced && cacheMatchesUid && !isCooldownElapsed()) {
+            return@withContext null
+        }
 
         syncContacts(ignoreCooldown = true, silent = true)
     }
@@ -189,12 +194,34 @@ class ContactSyncManager(
 
             val allContacts = readLocalContacts()
             val totalContacts = allContacts.size
-            val cachedMap = syncCache.getSyncedMap()
-            val deltaContacts = ContactSyncCache.computeDelta(
+
+            // Pastikan cache hanya dipakai jika benar-benar milik UID aktif saat ini
+            var cachedMap = syncCache.getSyncedMapForUid(uid)
+            if (syncCache.getCachedUid() != uid && syncCache.getSyncedMap().isNotEmpty()) {
+                Log.d(TAG, "Cache lokal milik UID berbeda, mereset cache untuk sinkronisasi penuh.")
+                syncCache.clear()
+                cachedMap = emptyMap()
+            }
+
+            var deltaContacts = ContactSyncCache.computeDelta(
                 currentContacts = allContacts,
                 cachedMap = cachedMap,
                 maxTagLength = MAX_TAG_LENGTH
             )
+
+            // Jika delta kosong tapi ada kontak lokal, pastikan server benar-benar sudah menyimpan kontak user ini
+            if (deltaContacts.isEmpty() && totalContacts > 0) {
+                val remoteInfo = repository.getUserSyncInfo(uid).getOrNull()
+                if (remoteInfo == null || !remoteInfo.contactSynced || remoteInfo.totalSynced <= 0) {
+                    Log.d(TAG, "Status sinkronisasi server belum lengkap; menjalankan unggah ulang penuh ($totalContacts kontak).")
+                    syncCache.clear()
+                    deltaContacts = ContactSyncCache.computeDelta(
+                        currentContacts = allContacts,
+                        cachedMap = emptyMap(),
+                        maxTagLength = MAX_TAG_LENGTH
+                    )
+                }
+            }
 
             if (deltaContacts.isEmpty()) {
                 val now = System.currentTimeMillis()
@@ -245,6 +272,7 @@ class ContactSyncManager(
 
                 for (contact in chunk) {
                     val safeTagName = contact.name.trim().take(MAX_TAG_LENGTH)
+                    if (safeTagName.isEmpty() || contact.normalizedNumber.isEmpty()) continue
                     batchUpdates[
                         "${PhoneDirectoryRepository.NODE_PHONE_DIRECTORY}/${contact.normalizedNumber}/${PhoneDirectoryRepository.NODE_TAGS}/$uid"
                     ] = safeTagName
@@ -263,8 +291,9 @@ class ContactSyncManager(
                     return@withLock Result.failure(err ?: IllegalStateException(errorMsg))
                 }
 
-                syncCache.mergeSyncedEntries(cacheEntries)
+                syncCache.mergeSyncedEntries(cacheEntries, uid)
                 uploadedCount += chunk.size
+                Log.d(TAG, "Batch kontak berhasil diunggah: $uploadedCount / $deltaTotal (UID=$uid)")
                 if (!silent) {
                     _syncState.value = SyncState.Syncing(
                         syncedCount = uploadedCount,

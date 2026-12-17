@@ -19,6 +19,7 @@ class MainViewModelFactory(
                     repository = container.phoneDirectoryRepository,
                     contactSyncManager = container.contactSyncManager,
                     searchHistoryManager = container.searchHistoryManager,
+                    phonePreviewCache = container.phonePreviewCache,
                     appPreferences = container.appPreferences,
                     networkUtils = container.networkUtils
                 ) as T
@@ -30,6 +31,7 @@ class MainViewModelFactory(
                     repository = container.phoneDirectoryRepository,
                     contactSyncManager = container.contactSyncManager,
                     searchHistoryManager = container.searchHistoryManager,
+                    phonePreviewCache = container.phonePreviewCache,
                     appPreferences = container.appPreferences,
                     networkUtils = container.networkUtils
                 ) as T

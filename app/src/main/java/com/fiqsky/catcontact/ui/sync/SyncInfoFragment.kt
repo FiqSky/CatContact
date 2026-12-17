@@ -11,12 +11,15 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.fiqsky.catcontact.BuildConfig
 import com.fiqsky.catcontact.CatContactApp
 import com.fiqsky.catcontact.R
+import com.fiqsky.catcontact.data.model.UpdateUiState
 import com.fiqsky.catcontact.databinding.DialogEditAliasBinding
 import com.fiqsky.catcontact.databinding.FragmentSyncInfoBinding
 import com.fiqsky.catcontact.ui.ContactsPermissionRequester
 import com.fiqsky.catcontact.ui.MainViewModel
+import com.fiqsky.catcontact.ui.update.AppUpdateBottomSheet
 import com.fiqsky.catcontact.util.MainViewModelFactory
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
@@ -28,6 +31,10 @@ class SyncInfoFragment : Fragment() {
 
     private val viewModel: MainViewModel by activityViewModels {
         MainViewModelFactory((requireActivity().application as CatContactApp).container)
+    }
+
+    private val updateManager by lazy {
+        (requireActivity().application as CatContactApp).container.appUpdateManager
     }
 
     override fun onCreateView(
@@ -49,6 +56,20 @@ class SyncInfoFragment : Fragment() {
         binding.btnEnableContactsAccess.setOnClickListener {
             (activity as? ContactsPermissionRequester)
                 ?.requestContactsPermission(triggerAutoSyncAfterGrant = true)
+        }
+
+        binding.tvAppVersion.text = getString(R.string.app_version_format, BuildConfig.VERSION_NAME)
+        binding.btnCheckUpdate.setOnClickListener {
+            val current = updateManager.updateState.value
+            if (current is UpdateUiState.Available ||
+                current is UpdateUiState.Downloading ||
+                current is UpdateUiState.ReadyToInstall ||
+                current is UpdateUiState.PermissionRequired
+            ) {
+                showUpdateSheet()
+            } else {
+                updateManager.checkForUpdates(isManual = true)
+            }
         }
 
         observeState()
@@ -89,7 +110,32 @@ class SyncInfoFragment : Fragment() {
                         }
                     }
                 }
+
+                launch {
+                    updateManager.updateState.collect { state ->
+                        val isChecking = state is UpdateUiState.Checking
+                        val hasPendingUpdate = state is UpdateUiState.Available ||
+                            state is UpdateUiState.Downloading ||
+                            state is UpdateUiState.ReadyToInstall ||
+                            state is UpdateUiState.PermissionRequired
+                        binding.btnCheckUpdate.isEnabled = !isChecking
+                        binding.btnCheckUpdate.text = getString(
+                            when {
+                                isChecking -> R.string.action_checking_update
+                                hasPendingUpdate -> R.string.action_view_update
+                                else -> R.string.action_check_update
+                            }
+                        )
+                    }
+                }
             }
+        }
+    }
+
+    private fun showUpdateSheet() {
+        val fm = requireActivity().supportFragmentManager
+        if (fm.findFragmentByTag(AppUpdateBottomSheet.TAG) == null) {
+            AppUpdateBottomSheet.newInstance().show(fm, AppUpdateBottomSheet.TAG)
         }
     }
 

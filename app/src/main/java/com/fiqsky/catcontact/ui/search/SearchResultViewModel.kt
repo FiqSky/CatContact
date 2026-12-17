@@ -3,6 +3,7 @@ package com.fiqsky.catcontact.ui.search
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.fiqsky.catcontact.data.local.AppPreferences
+import com.fiqsky.catcontact.data.local.PhonePreviewCache
 import com.fiqsky.catcontact.data.local.SearchHistoryManager
 import com.fiqsky.catcontact.data.model.AnalyticsAction
 import com.fiqsky.catcontact.data.model.SearchHistoryItem
@@ -24,6 +25,7 @@ class SearchResultViewModel(
     private val repository: PhoneDirectoryRepository,
     private val contactSyncManager: ContactSyncManager,
     private val searchHistoryManager: SearchHistoryManager,
+    private val phonePreviewCache: PhonePreviewCache,
     private val appPreferences: AppPreferences,
     private val networkUtils: NetworkUtils
 ) : ViewModel() {
@@ -80,6 +82,7 @@ class SearchResultViewModel(
 
             lookupResult.onSuccess { data ->
                 _hasCommentedByCurrentUser.value = data.hasCommentedByCurrentUser
+                phonePreviewCache.put(data.toPreviewSummary())
 
                 val historyItem = SearchHistoryItem(
                     normalizedPhone = data.normalizedPhone,

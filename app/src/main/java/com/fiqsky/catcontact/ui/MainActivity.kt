@@ -27,6 +27,7 @@ import com.fiqsky.catcontact.ui.contacts.ContactsFragment
 import com.fiqsky.catcontact.ui.onboarding.OnboardingActivity
 import com.fiqsky.catcontact.ui.search.SearchFragment
 import com.fiqsky.catcontact.ui.sync.SyncInfoFragment
+import com.fiqsky.catcontact.ui.update.AppUpdateBottomSheet
 import com.fiqsky.catcontact.util.KeyboardUtils
 import com.fiqsky.catcontact.util.MainViewModelFactory
 import com.fiqsky.catcontact.util.SplashRevealHelper
@@ -98,8 +99,11 @@ class MainActivity : AppCompatActivity(), ContactsPermissionRequester, MainTabNa
         setupBottomNavigation()
         observeGlobalEvents()
 
-        if (savedInstanceState == null && viewModel.hasReadContactsPermission()) {
-            viewModel.triggerSilentDeltaSyncIfEligible()
+        if (savedInstanceState == null) {
+            if (viewModel.hasReadContactsPermission()) {
+                viewModel.triggerSilentDeltaSyncIfEligible()
+            }
+            (application as CatContactApp).container.appUpdateManager.checkForUpdates(isManual = false)
         }
     }
 
@@ -244,10 +248,30 @@ class MainActivity : AppCompatActivity(), ContactsPermissionRequester, MainTabNa
     }
 
     private fun observeGlobalEvents() {
+        val updateManager = (application as CatContactApp).container.appUpdateManager
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.toastMessageEvent.collect { message ->
-                    Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+                launch {
+                    viewModel.toastMessageEvent.collect { message ->
+                        Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+                    }
+                }
+
+                launch {
+                    updateManager.toastEvent.collect { message ->
+                        Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+                    }
+                }
+
+                launch {
+                    updateManager.openSheetEvent.collect {
+                        if (!isFinishing && !isDestroyed &&
+                            supportFragmentManager.findFragmentByTag(AppUpdateBottomSheet.TAG) == null
+                        ) {
+                            AppUpdateBottomSheet.newInstance()
+                                .show(supportFragmentManager, AppUpdateBottomSheet.TAG)
+                        }
+                    }
                 }
             }
         }

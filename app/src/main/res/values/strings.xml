@@ -97,6 +97,9 @@
     <string name="contacts_permission_desc">Izinkan akses kontak untuk menampilkan daftar kontak HP Anda dan mengecek tag komunitasnya secara instan.</string>
     <string name="contacts_permission_button">Izinkan Akses Kontak</string>
     <string name="contacts_empty">Tidak ada kontak yang sesuai dengan pencarian Anda.</string>
+    <string name="contacts_chip_tag_format">Tag: %1$s</string>
+    <string name="contacts_chip_spam_format">Spam (%1$d)</string>
+    <string name="contacts_chip_warning_format">Waspada (%1$d)</string>
 
     <!-- Info / Account Screen -->
     <string name="sync_title">Info &amp; Akun</string>
@@ -117,4 +120,25 @@
     <string name="sync_info_desc">Cat Contact tumbuh bersama penggunanya. Setiap laporan spam dan komentar Anda membantu menjaga komunikasi kita tetap aman dan tepercaya.</string>
     <string name="enable_contacts_access">Aktifkan Akses Kontak</string>
     <string name="open_app_settings">Buka Pengaturan Izin</string>
+
+    <!-- In-App Updater -->
+    <string name="app_version_format">Versi %1$s</string>
+    <string name="action_check_update">Cek Pembaruan</string>
+    <string name="action_checking_update">Memeriksa…</string>
+    <string name="action_view_update">Lihat Pembaruan</string>
+    <string name="update_available_title">Pembaruan Tersedia</string>
+    <string name="update_downloading_title">Mengunduh Pembaruan</string>
+    <string name="update_downloading_status">Mengunduh paket pembaruan…</string>
+    <string name="update_download_bytes_format">%1$s / %2$s</string>
+    <string name="update_ready_title">Pembaruan Siap Dipasang</string>
+    <string name="update_permission_title">Izin Pemasangan Diperlukan</string>
+    <string name="update_permission_desc">Untuk memasang pembaruan langsung dari dalam aplikasi, aktifkan izin \"Izinkan dari sumber ini\" untuk Cat Contact di Pengaturan, lalu kembali ke aplikasi.</string>
+    <string name="update_permission_still_denied">Izin pemasangan belum diaktifkan. Aktifkan terlebih dahulu agar pembaruan dapat dipasang.</string>
+    <string name="update_error_title">Gagal Memperbarui</string>
+    <string name="update_default_changelog">Pembaruan mencakup peningkatan performa, kestabilan, dan perbaikan bug terbaru.</string>
+    <string name="update_now">Update Sekarang</string>
+    <string name="update_install_now">Pasang Sekarang</string>
+    <string name="update_later">Nanti Saja</string>
+    <string name="update_open_browser">Unduh via Browser</string>
+    <string name="update_install_failed">Tidak dapat membuka pemasang APK.</string>
 </resources>
